@@ -242,7 +242,6 @@ export function openServiceModal(index) {
     modal.id = 'service-modal';
     modal.className = 'service-modal';
     modal.innerHTML = `
-      <div class="service-modal-overlay"></div>
       <div class="service-modal-content">
         <button class="service-modal-close" aria-label="Close">&times;</button>
         <div class="service-modal-header">
@@ -256,11 +255,46 @@ export function openServiceModal(index) {
 
     // Close handlers
     modal.querySelector('.service-modal-close').addEventListener('click', closeServiceModal);
-    modal.querySelector('.service-modal-overlay').addEventListener('click', closeServiceModal);
     
     // ESC key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && modal.classList.contains('open')) closeServiceModal();
+    });
+
+    // Drag to scroll functionality
+    let isDown = false;
+    let startY;
+    let scrollTop;
+
+    modal.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.service-modal-close') || 
+          e.target.tagName === 'A' || 
+          e.target.tagName === 'BUTTON') {
+        return;
+      }
+      
+      isDown = true;
+      modal.classList.add('grabbing');
+      startY = e.pageY;
+      scrollTop = modal.scrollTop;
+    });
+
+    document.addEventListener('mouseleave', () => {
+      isDown = false;
+      modal.classList.remove('grabbing');
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDown = false;
+      modal.classList.remove('grabbing');
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const y = e.pageY;
+      const walk = (y - startY) * 1.5;
+      modal.scrollTop = scrollTop - walk;
     });
   }
 
@@ -269,8 +303,9 @@ export function openServiceModal(index) {
   modal.querySelector('.service-modal-title').textContent = service.title;
   modal.querySelector('.service-modal-body').innerHTML = service.fullContent;
 
-  // Open modal
+  // Open modal and scroll to top
   modal.classList.add('open');
+  modal.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
 
